@@ -1,0 +1,77 @@
+# llm/config.yaml
+# Shared defaults for every backend under llm/ (metal, cuda, cpu).
+# Command-line flags still override anything set here.
+#
+# default_model selects the preset used when no -M is given.
+# models holds the download catalog: a preset name maps to a Hugging Face
+# repo and the exact .gguf file inside it. Add a preset to try a new model,
+# or pass -M owner/repo:file.gguf on the command line for a one-off. A preset
+# with "mtp: true" ships a multi-token-prediction draft head, so -s can turn on
+# speculative decoding for it.
+
+default_model: 9b
+
+models:
+  2b:
+    repo: prism-ml/Ternary-Bonsai-2-2B-gguf
+    file: Ternary-Bonsai-2-2B-PQ2_0.gguf
+  4b:
+    repo: prism-ml/Ternary-Bonsai-2-4B-gguf
+    file: Ternary-Bonsai-2-4B-PQ2_0-MTP-Q8_0.gguf
+    mtp: true
+  9b:
+    repo: prism-ml/Ternary-Bonsai-2-9B-gguf
+    file: Ternary-Bonsai-2-9B-PQ2_0-MTP-Q8_0.gguf
+    mtp: true
+  27b:
+    repo: prism-ml/Ternary-Bonsai-2.5-27B-GGUF
+    file: Ternary-Bonsai-2.5-27B-PQ2_0-mtp.gguf
+    mtp: true
+
+# cuda lists the CUDA major versions the CUDA backend can target. run.sh requires
+# -C with one of these keys; each entry names the Debian base image, the kit
+# package suffix and the CUDA architectures to compile. 61/70 are Pascal/Volta,
+# 89 Ada, 90 Hopper, 120 consumer Blackwell (the fork upgrades plain 120 to 120a).
+# Only version 13 has been built and tested; 11 and 12 are untested so far.
+cuda:
+  majors: "11 12 13"
+  11:
+    debian: "11"
+    toolkit: "11-8"
+    arch: "61;70;75;80;86;89;90"
+  12:
+    debian: "12"
+    toolkit: "12-4"
+    arch: "75;80;86;89;90"
+  13:
+    debian: "13"
+    toolkit: "13-2"
+    arch: "75;80;86;89;90;120"
+
+server:
+  port: 8123
+  context: 98304
+  threads: ""
+  parallel: 1
+  host: 0.0.0.0
+  alias: coding-llm
+  flash_attn: "on"
+  cache_type_k: q8_0
+  cache_type_v: q8_0
+  mtp: false
+  sleep_idle_seconds: 600
+
+# mtp holds the speculative-decoding defaults, used only when -s is passed.
+# draft_n_min is shared; the other two are per backend because the tested
+# values differ (CUDA drafts deeper than Metal). See llm/README.md.
+mtp:
+  draft_n_min: 0
+  cuda:
+    draft_n_max: 3
+    draft_p_min: 0.1
+  metal:
+    draft_n_max: 1
+    draft_p_min: 0.6
+  cpu:
+    draft_n_max: 3
+    draft_p_min: 0.1
